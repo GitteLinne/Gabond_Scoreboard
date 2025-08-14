@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Gabond</title>
+<style>
+  body {
+    margin: 0;
+    padding: 20px;
+    background: #35654d;
+    font-family: 'Georgia', serif;
+    color: #f0f0f0;
+  }
+
+  h1 {
+    text-align: center;
+    font-weight: 700;
+    font-size: 2.4rem;
+    margin-bottom: 4px;
+    text-shadow: 0 2px 3px rgba(0,0,0,0.7);
+  }
+
+  #instruction {
+    text-align: center;
+    font-style: italic;
+    font-size: 1rem;
+    margin-bottom: 24px;
+    color: #c5d6c8;
+  }
+
+  .table-wrapper {
+    overflow-x: auto;
+    padding-bottom: 10px;
+  }
+
+  table {
+    border-collapse: separate;
+    border-spacing: 0;
+    margin: 0 auto;
+    min-width: 320px;
+    background: linear-gradient(to bottom, #a0b39a, #5a6d54);
+    border-radius: 10px;
+  }
+
+  thead tr {
+    background: linear-gradient(to bottom, #5a6d54, #34492e);
+    color: #d8e6d1;
+  }
+
+  th, td {
+    border: 1px solid #3c4f36;
+    padding: 10px 14px;
+    text-align: center;
+    min-width: 70px;
+    position: relative;
+    font-size: 1rem;
+    border-radius: 4px;
+  }
+
+  th[contenteditable="true"],
+  td[contenteditable="true"] {
+    cursor: text;
+    background: #e8f0dc;
+    color: #222;
+  }
+
+  td {
+    background: #e3f0d6;
+    color: #2d3c23;
+  }
+
+  td:first-child {
+    background: #cbd9b5;
+    font-weight: 700;
+    color: #1b2612;
+  }
+
+  .cumulative {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: #4a5a35;
+  }
+
+  .gabond-cell {
+    background: #d2efbd !important;
+    color: #234d00 !important;
+    font-weight: 700;
+  }
+
+  .even-hundred {
+    background: #fff8c4 !important;
+    color: #726600 !important;
+    font-weight: 700;
+  }
+
+  .over-500 {
+    background: #f4cccc !important;
+    color: #660000 !important;
+    font-weight: 700;
+  }
+
+  tfoot tr {
+    background: #405b2f;
+    color: #dbe9b7;
+    font-weight: 700;
+    font-size: 1.1rem;
+  }
+
+  .highest-score {
+    font-weight: 999 !important;
+    color: #2a2a2a !important;
+  }
+
+  button {
+    display: inline-block;
+    margin: 0 4px;
+    padding: 8px 16px;
+    background: #a3c78f;
+    border: 2px solid #4b662d;
+    border-radius: 6px;
+    color: #2a3c17;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  #buttonContainer {
+    text-align: center;
+    margin: 10px 0;
+  }
+
+  .marked-cell {
+
+  }
+
+  #gabombMessage {
+    text-align: center;
+    margin-top: 10px;
+    font-weight: bold;
+    font-size: 1.1rem;
+    color: #ffd700;
+  }
+</style>
+</head>
+<body>
+
+<h1>Gabond</h1>
+<div id="instruction"> </div>
+
+<div class="table-wrapper">
+  <table id="scoreboard">
+    <thead>
+      <tr>
+        <th>Round</th>
+        <th contenteditable="true">Player 1</th>
+        <th contenteditable="true">Player 2</th>
+        <th contenteditable="true">Player 3</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>1</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr>
+      <tr><td>2</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr>
+      <tr><td>3</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr>
+      <tr><td>4</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr>
+      <tr><td>5</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr>
+    </tbody>
+    <tfoot>
+      <tr class="totals-row">
+        <td>Total</td>
+        <td>0</td>
+        <td>0</td>
+        <td>0</td>
+      </tr>
+    </tfoot>
+  </table>
+</div>
+
+<div id="buttonContainer">
+  <button id="starBtn">★ </button>
+  <button id="addPlayerBtn">Add Player</button>
+  <button id="dashBtn">– </button>
+</div>
+
+<div id="gabombMessage"></div>
+
+<script>
+const table = document.getElementById('scoreboard');
+const tbody = table.tBodies[0];
+
+function parseScore(value) {
+  value = value.trim().toUpperCase();
+  if (value === 'G' || value === '★' || value === '–') return 0;
+  const num = parseFloat(value.replace(/[★–]/g, '').trim());
+  return isNaN(num) ? 0 : num;
+}
+
+function ensureExtraRows() {
+  let emptyRowsAtEnd = 0;
+  for (let i = tbody.rows.length - 1; i >= 0; i--) {
+    const cells = Array.from(tbody.rows[i].cells).slice(1);
+    if (cells.some(cell => cell.textContent.trim() !== '')) break;
+    emptyRowsAtEnd++;
+  }
+  while (emptyRowsAtEnd < 2) {
+    const newRow = document.createElement('tr');
+    newRow.innerHTML = `<td>${tbody.rows.length + 1}</td>` +
+      Array.from({ length: table.tHead.rows[0].cells.length - 1 }, () => '<td contenteditable="true"></td>').join('');
+    tbody.appendChild(newRow);
+    emptyRowsAtEnd++;
+  }
+}
+
+function updateGabombMessage(goldenCell) {
+  const messageDiv = document.getElementById('gabombMessage');
+  if (!goldenCell) {
+    messageDiv.textContent = '';
+    return;
+  }
+  const colIndex = goldenCell.cellIndex;
+  const rowIndex = goldenCell.parentElement.rowIndex - 1;
+  const playerY = table.tHead.rows[0].cells[colIndex].textContent.trim();
+  const cellValue = goldenCell.textContent.trim().split(/\s+/)[0];
+  let playerX = '';
+  const row = tbody.rows[rowIndex];
+  for (let i = 1; i < row.cells.length; i++) {
+    if (row.cells[i].textContent.trim().toUpperCase() === 'G') {
+      playerX = table.tHead.rows[0].cells[i].textContent.trim();
+      break;
+    }
+  }
+  if (playerX && playerY && cellValue) {
+    messageDiv.textContent = `${playerX} GABOMBD ${playerY} with ${cellValue} points.`;
+  } else {
+    messageDiv.textContent = '';
+  }
+}
+
+function highlightHighestScoreCell() {
+  let highestCell = null;
+  let highestScore = -Infinity;
+  for (let r = 0; r < tbody.rows.length; r++) {
+    for (let c = 1; c < tbody.rows[r].cells.length; c++) {
+      const cell = tbody.rows[r].cells[c];
+      const value = parseScore(cell.textContent);
+      cell.classList.remove('highest-score');
+      if (!isNaN(value) && value > highestScore) {
+        highestScore = value;
+        highestCell = cell;
+      }
+    }
+  }
+  if (highestCell) highestCell.classList.add('highest-score');
+}
+
+function updateTotalsAndCumulative() {
+  const totals = Array.from(table.tHead.rows[0].cells).map(() => 0);
+  for (let c = 1; c < table.tHead.rows[0].cells.length; c++) {
+    let cumulative = 0;
+    let columnOver501 = false;
+    for (let r = 0; r < tbody.rows.length; r++) {
+      const cell = tbody.rows[r].cells[c];
+      cell.classList.remove('even-hundred', 'gabond-cell', 'over-500', 'highest-score', 'marked-cell');
+      cell.querySelectorAll('.cumulative').forEach(el => el.remove());
+
+      const rawValue = cell.textContent.trim();
+      const score = parseScore(rawValue);
+
+      const projectedTotal = cumulative + score;
+      if (projectedTotal % 100 === 0 && projectedTotal !== 0) {
+        cumulative = Math.floor(projectedTotal / 2) - 1;
+        cell.classList.add('even-hundred');
+      } else {
+        cumulative = projectedTotal;
+      }
+
+      totals[c] = cumulative;
+
+      if (rawValue.toUpperCase() === 'G') cell.classList.add('gabond-cell');
+      if (rawValue.includes('★') || rawValue.includes('–')) cell.classList.add('marked-cell');
+      if (cumulative >= 501) columnOver501 = true;
+
+      if (rawValue !== '') {
+        const span = document.createElement('span');
+        span.className = 'cumulative';
+        span.textContent = cumulative;
+        cell.appendChild(span);
+      }
+    }
+
+    table.tFoot.rows[0].cells[c].textContent = cumulative;
+
+    if (columnOver501) {
+      table.tHead.rows[0].cells[c].style.background = '#E8ADA5';
+      table.tHead.rows[0].cells[c].style.color = '#fff';
+      table.tFoot.rows[0].cells[c].style.background = '#E8ADA5';
+      table.tFoot.rows[0].cells[c].style.color = '#fff';
+      for (let r = 0; r < tbody.rows.length; r++) {
+        tbody.rows[r].cells[c].style.background = '#E8ADA5';
+      }
+    } else {
+      table.tHead.rows[0].cells[c].style.background = '';
+      table.tHead.rows[0].cells[c].style.color = '';
+      table.tFoot.rows[0].cells[c].style.background = '';
+      table.tFoot.rows[0].cells[c].style.color = '';
+    }
+  }
+
+  ensureExtraRows();
+  highlightHighestScoreCell();
+  updateStarCounters();
+}
+
+document.getElementById('addPlayerBtn').addEventListener('click', function() {
+  const headerRow = table.tHead.rows[0];
+  const newHeader = document.createElement('th');
+  newHeader.contentEditable = "true";
+  newHeader.textContent = "New Player";
+  headerRow.appendChild(newHeader);
+
+  for (let i = 0; i < tbody.rows.length; i++) {
+    const newCell = document.createElement('td');
+    newCell.contentEditable = "true";
+    tbody.rows[i].appendChild(newCell);
+  }
+
+  const totalsRow = table.tFoot.rows[0];
+  const newTotalCell = document.createElement('td');
+  newTotalCell.textContent = "0";
+  totalsRow.appendChild(newTotalCell);
+  updateTotalsAndCumulative();
+});
+
+document.getElementById('starBtn').addEventListener('click', function() {
+  document.execCommand('insertText', false, '★');
+});
+
+document.getElementById('dashBtn').addEventListener('click', function() {
+  document.execCommand('insertText', false, '–');
+});
+
+tbody.addEventListener('input', updateTotalsAndCumulative);
+tbody.addEventListener('input', function(e) {
+  if (e.target.textContent.toUpperCase().includes('G')) {
+    updateGabombMessage(e.target);
+  } else {
+    updateGabombMessage(null);
+  }
+});
+
+function updateStarCounters() {
+  const totalsRow = table.tFoot.rows[0];
+
+  for (let c = 1; c < table.tHead.rows[0].cells.length; c++) {
+    let starCount = 0;
+    for (let r = 0; r < tbody.rows.length; r++) {
+      const cell = tbody.rows[r].cells[c];
+      const rawValue = cell.textContent || '';
+      starCount += (rawValue.match(/★/g) || []).length;
+    }
+
+    const totalCell = totalsRow.cells[c];
+
+    const existingSpan = totalCell.querySelector('.star-counter');
+    if (existingSpan) existingSpan.remove();
+
+    if (starCount > 0) {
+      const starSpan = document.createElement('span');
+      starSpan.className = 'star-counter';
+      starSpan.textContent = starCount + '★';
+      starSpan.style.position = 'absolute';
+      starSpan.style.top = '2px';
+      starSpan.style.left = '4px';
+      starSpan.style.fontSize = '0.7rem';
+      starSpan.style.fontWeight = '700';
+      starSpan.style.color = '#1b2612';
+      totalCell.style.position = 'relative';
+      totalCell.appendChild(starSpan);
+    }
+  }
+}
+
+// Initial update
+updateTotalsAndCumulative();
+</script>
+
+</body>
+</html>
