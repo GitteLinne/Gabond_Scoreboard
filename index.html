@@ -197,6 +197,12 @@ function parseScore(value) {
   return isNaN(num) ? 0 : num;
 }
 
+function setNumericInputmode(cell) {
+  if (cell.isContentEditable) {
+    cell.setAttribute("inputmode", "numeric");
+  }
+}
+
 function ensureExtraRows() {
   let emptyRowsAtEnd = 0;
   for (let i = tbody.rows.length - 1; i >= 0; i--) {
@@ -209,6 +215,12 @@ function ensureExtraRows() {
     newRow.innerHTML = `<td>${tbody.rows.length + 1}</td>` +
       Array.from({ length: table.tHead.rows[0].cells.length - 1 }, () => '<td contenteditable="true"></td>').join('');
     tbody.appendChild(newRow);
+
+    // Apply numeric keypad to new row score cells
+    for (let c = 1; c < newRow.cells.length; c++) {
+      setNumericInputmode(newRow.cells[c]);
+    }
+
     emptyRowsAtEnd++;
   }
 }
@@ -323,6 +335,7 @@ document.getElementById('addPlayerBtn').addEventListener('click', function() {
   for (let i = 0; i < tbody.rows.length; i++) {
     const newCell = document.createElement('td');
     newCell.contentEditable = "true";
+    setNumericInputmode(newCell);
     tbody.rows[i].appendChild(newCell);
   }
 
@@ -379,6 +392,13 @@ function updateStarCounters() {
       totalCell.style.position = 'relative';
       totalCell.appendChild(starSpan);
     }
+  }
+}
+
+// Initial: Apply numeric keypad to score cells
+for (let r = 1; r < table.rows.length; r++) {
+  for (let c = 1; c < table.rows[r].cells.length; c++) {
+    setNumericInputmode(table.rows[r].cells[c]);
   }
 }
 
